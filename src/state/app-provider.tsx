@@ -19,7 +19,8 @@ import { isNetworkError } from '../domain/errors';
 import { reportError } from '../lib/analytics';
 import { clearQueryCache, prefetchQuery, sameData } from './query-cache';
 import { PREFETCH_ORDER, routeQueries, tabQueries } from './queries';
-import { setNavPrefetcher } from '../ui/nav';
+import { push as navPush, setNavPrefetcher } from '../ui/nav';
+import { disablePush, enablePush, listenPushTaps, setAppBadge, type PushRegistrar } from '../lib/push';
 
 /** Corre cuando el hilo de JS está libre (requestIdleCallback donde existe). */
 function whenIdle(run: () => void) {
@@ -158,6 +159,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [repo, userId, version, noticeTick]);
+
+  // Push: con sesión real, pide permiso (una vez) y guarda el token de este teléfono.
+  const pushRegistrar = useMemo<PushRegistrar | null>(
+    () => (repo ? { register: (token, platform) => repo.registerPushToken(token, platform), unregister: (token) => repo.unregisterPushToken(token) } : null),
+    [repo],
+  );
+  useEffect(() => {
+    if (mode !== 'supabase' || !userId || !pushRegistrar) return;
+    void enablePush(pushRegistrar);
+  }, [mode, userId, pushRegistrar]);
+
+  // Tocar una notificación abre su destino (el reto, el partido o Amigos), cuando la app ya está lista.
+  useEffect(() => {
+    if (!ready) return;
+    return listenPushTaps((href) => {
+      setNoticeTick((tick) => tick + 1);
+      navPush(href as Parameters<typeof navPush>[0]);
+    });
+  }, [ready]);
+
+  // El número del ícono de la app es el de avisos sin leer.
+  const unreadCount = notices.filter((n) => !n.readAt).length;
+  useEffect(() => {
+    if (mode === 'supabase' && userId) void setAppBadge(unreadCount);
+  }, [mode, userId, unreadCount]);
 
   // Respaldo de Realtime: al volver a la app (pestaña visible, red de vuelta) y cada 30 s se relee todo,
   // así los dos lados quedan al día aunque el socket se haya dormido (p. ej. al saltar a WhatsApp).
@@ -352,6 +378,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         if (mode === 'supabase') {
+          // Antes de cerrar la sesión (el borrado del token necesita la sesión): este teléfono deja de recibir push.
+          if (pushRegistrar) await disablePush(pushRegistrar).catch(() => undefined);
           await cavosLogout();
           // Solo este dispositivo: cerrar sesión aquí no saca al usuario de su otro teléfono o de la app instalada.
           await getSupabase().auth.signOut({ scope: 'local' });
@@ -370,7 +398,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       offline,
       retry,
     };
-  }, [flash, markNoticesRead, mode, notices, offline, profile, ready, repo, retry, userId, version]);
+  }, [flash, markNoticesRead, mode, notices, offline, profile, pushRegistrar, ready, repo, retry, userId, version]);
 
   if (mode === 'invalid' || !value) {
     return <InvalidEnv />;

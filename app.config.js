@@ -65,6 +65,12 @@ module.exports = ({ config }) => {
     plugins: [
       ...(config.plugins ?? []),
       [
+        // Push (Expo Push Service). aps-environment solo en builds firmados (TestFlight / App Store), igual que
+        // Associated Domains: el development build local sin certificados no puede llevarlo.
+        'expo-notifications',
+        { mode: 'production', enableRemoteNotifications: enableAssociatedDomains },
+      ],
+      [
         // eas-cli resuelve '@cavos/kit' a dist/index.js (no es un config plugin).
         require.resolve('@cavos/kit/app.plugin'),
         {
