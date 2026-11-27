@@ -6,6 +6,7 @@ import { hideDemo, joinDemo } from './demo-filter';
 import { projectTrophies } from './project-trophies';
 import { normalizeAchievementCode } from '../domain/types';
 import { DomainError, remoteError } from '../domain/errors';
+import { cleanReport } from '../domain/moderation';
 import type { Match, MatchReport, ReportDraft, Slot } from '../domain/types';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getSupabase } from '../lib/supabase';
@@ -487,7 +488,8 @@ export function createSupabaseRepository(): Repository {
         .neq('id', me)
         .limit(8);
       fail(error);
-      return ((data ?? []) as Row[]).map(mapUser);
+      const blocked = await myBlockedIds();
+      return ((data ?? []) as Row[]).map(mapUser).filter((user) => !blocked.has(user.id));
     },
     demoAccounts() {
       return [];
@@ -891,8 +893,50 @@ export function createSupabaseRepository(): Repository {
         listeners.delete(listener);
       };
     },
+    async blockUser(_me, userId) {
+      const { error } = await supabase.rpc('block_user', { p_user: userId });
+      fail(error);
+      notify();
+    },
+    async unblockUser(_me, userId) {
+      const { error } = await supabase.rpc('unblock_user', { p_user: userId });
+      fail(error);
+      notify();
+    },
+    async blockedUsers() {
+      const ids = [...(await myBlockedIds())];
+      if (!ids.length) return [];
+      const { data, error } = await supabase.from('profiles').select('*').in('id', ids);
+      fail(error);
+      return ((data ?? []) as Row[]).map(mapUser);
+    },
+    async reportContent(_me, input) {
+      const clean = cleanReport(input);
+      const { error } = await supabase.rpc('report_content', {
+        p_kind: clean.kind,
+        p_target: clean.targetId,
+        p_reason: clean.reason,
+        p_details: clean.details ?? null,
+      });
+      fail(error);
+    },
+    async registerPushToken(token, platform) {
+      const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: platform });
+      fail(error);
+    },
+    async unregisterPushToken(token) {
+      const { error } = await supabase.rpc('unregister_push_token', { p_token: token });
+      fail(error);
+    },
   };
   return api;
+}
+
+/** Ids de los jugadores que bloqueé (RLS: solo veo mis bloqueos). Vacío si la tabla aún no existe. */
+async function myBlockedIds(): Promise<Set<string>> {
+  const { data, error } = await getSupabase().from('user_blocks').select('blocked_id');
+  if (error) return new Set();
+  return new Set(((data ?? []) as Row[]).map((row) => asString(row.blocked_id)));
 }
 
 /** Huella de lo que ve el usuario (RPC data_fingerprint). null si la base todavía no la tiene o falla. */

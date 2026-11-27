@@ -35,6 +35,7 @@ import {
 import type { Repository } from './repository';
 import { adRequestProblem, cleanAdRequest, uuidV4 } from '../domain/ad-request';
 import { DomainError } from '../domain/errors';
+import { cleanReport, type ContentReportInput } from '../domain/moderation';
 import {
   createRegistrationTournament as createRegistrationTournamentInWorld,
   decideGroupJoin as decideGroupJoinInWorld,
@@ -69,6 +70,8 @@ export function createMemoryRepository(initial: World, options: MemoryOptions = 
   const listeners = new Set<() => void>();
   const now = () => options.now?.() ?? new Date();
   const adRequests: { id: string; userId: string; at: number; message: string }[] = [];
+  const blocks = new Set<string>(); // `${blocker}:${blocked}`
+  const reports: (ContentReportInput & { reporterId: string })[] = [];
 
   const notify = () => {
     for (const listener of listeners) listener();
@@ -298,6 +301,24 @@ export function createMemoryRepository(initial: World, options: MemoryOptions = 
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    async blockUser(me, userId) {
+      if (me === userId) throw new DomainError('invalid_block', 'No puedes bloquearte a ti.');
+      blocks.add(`${me}:${userId}`);
+      notify();
+    },
+    async unblockUser(me, userId) {
+      blocks.delete(`${me}:${userId}`);
+      notify();
+    },
+    async blockedUsers(me) {
+      const ids = new Set([...blocks].filter((key) => key.startsWith(`${me}:`)).map((key) => key.slice(me.length + 1)));
+      return view().users.filter((user) => ids.has(user.id)).map(toProfile);
+    },
+    async reportContent(me, input) {
+      reports.push({ ...cleanReport(input), reporterId: me });
+    },
+    async registerPushToken() {},
+    async unregisterPushToken() {},
   };
 }
 

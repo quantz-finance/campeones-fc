@@ -22,6 +22,7 @@ import { copyText } from '../../ui/share';
 import { DetailSkeleton } from '../../ui/skeleton';
 import { PlayerCard, cardFromPublic } from '../../ui/player-card';
 import { SocialButtons } from '../../ui/social-icons';
+import { SafetyActions, useBlocked } from '../../ui/safety-actions';
 import { T } from '../../ui/text';
 import { colors, layout, space } from '../../ui/theme';
 
@@ -40,6 +41,7 @@ export default function PlayerPage() {
     ready ? `player:${playerId}:${userId ?? ''}` : undefined,
   );
   const [copied, setCopied] = useState(false);
+  const { blocked } = useBlocked(playerId);
 
   async function share(data: PublicPlayer) {
     const url = playerShareUrl(playerId);
@@ -78,8 +80,10 @@ export default function PlayerPage() {
                   <View style={styles.flex}>
                     {mine ? (
                       <Button label="Editar mi perfil" tone="ghost" onPress={() => push('/perfil')} />
-                    ) : userId ? (
+                    ) : userId && !blocked ? (
                       <Button label="Cara a cara" onPress={() => push(`/versus/${data.profile.id}`)} icon={<Icon name="vs" size={16} color={colors.accentInk} />} />
+                    ) : userId ? (
+                      <Button label="Cara a cara" disabled onPress={() => undefined} />
                     ) : (
                       <Button label="Entra para retarlo" onPress={() => push('/entrar')} />
                     )}
@@ -93,6 +97,7 @@ export default function PlayerPage() {
                     />
                   </View>
                 </View>
+                {!mine ? <SafetyActions kind="player" id={data.profile.id} name={data.profile.displayName} /> : null}
               </Rise>
               {Object.keys(data.profile.socialLinks).length ? (
                 <Rise index={2} style={styles.section}>

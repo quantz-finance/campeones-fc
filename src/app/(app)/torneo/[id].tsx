@@ -20,6 +20,7 @@ import { humanError } from '../../../ui/errors';
 import { joinPolicyOf, visibilityOf, type JoinPolicy, type Visibility } from '../../../data/types';
 import { Avatar } from '../../../ui/avatar';
 import { push } from '../../../ui/nav';
+import { SafetyActions } from '../../../ui/safety-actions';
 
 export default function TournamentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -297,6 +298,7 @@ export default function TournamentScreen() {
                 </View>
               ) : null}
               <Button label="Crear nuevo torneo" tone="ghost" onPress={() => data.group && push(`/torneo/nuevo?grupo=${data.group.id}`)} />
+              <SafetyActions kind="tournament" id={data.tournament.id} name={data.tournament.name} ownerId={data.tournament.createdBy} />
             </>
           );
         }}

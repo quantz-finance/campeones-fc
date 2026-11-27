@@ -6,6 +6,7 @@ import type { PhotoKind, PhotoPayload } from '../lib/photos';
 import type { AdRequestInput } from '../domain/ad-request';
 import type { LogoKind } from '../content/crest-ids';
 import type { ReportDraft } from '../domain/types';
+import type { ContentReportInput } from '../domain/moderation';
 import type { Match } from '../domain/types';
 import type { PublicGroupCard, PublicTournamentCard, MyTournamentCard, RegistrationTournamentInput } from './public-access';
 import type { JoinPolicy, Sponsor, Visibility } from './types';
@@ -106,4 +107,14 @@ export type Repository = {
    */
   refresh?(userId: string): Promise<boolean>;
   subscribe(listener: () => void): () => void;
+  /** Bloquear: deja de ser amistad, se cancelan retos sin aceptar y no hay retos, solicitudes ni avisos entre los dos. */
+  blockUser(me: string, userId: string): Promise<void>;
+  unblockUser(me: string, userId: string): Promise<void>;
+  /** Jugadores que bloqueé (para Configuración y para ocultarlos). */
+  blockedUsers(me: string): Promise<Profile[]>;
+  /** Reportar un jugador, grupo, torneo o partido. Lo revisa el equipo. */
+  reportContent(me: string, input: ContentReportInput): Promise<void>;
+  /** Push: guarda o quita el token de este teléfono. */
+  registerPushToken(token: string, platform: 'ios' | 'android'): Promise<void>;
+  unregisterPushToken(token: string): Promise<void>;
 };

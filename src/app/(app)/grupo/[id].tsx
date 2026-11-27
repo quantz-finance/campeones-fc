@@ -20,6 +20,7 @@ import { push } from '../../../ui/nav';
 import { SearchEmpty, SearchField } from '../../../ui/search-field';
 import { matchesPerson } from '../../../domain/search';
 import { humanError } from '../../../ui/errors';
+import { SafetyActions } from '../../../ui/safety-actions';
 
 export default function GroupDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -244,6 +245,7 @@ export default function GroupDetail() {
                 ))
               )}
               <Button label="Registrar un partido del grupo" onPress={() => push('/jugar')} />
+              <SafetyActions kind="group" id={data.group.id} name={data.group.name} ownerId={data.group.createdBy} />
             </>
           );
         }}

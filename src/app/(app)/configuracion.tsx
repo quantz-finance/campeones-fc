@@ -4,6 +4,7 @@ import { APP_MODES, appModeOf } from '../../lib/app-mode';
 import { useApp } from '../../state/app-provider';
 import { Affiliation, SectionHead } from '../../ui/broadcast';
 import { Button } from '../../ui/controls';
+import { BlockedList } from '../../ui/blocked-list';
 import { DeleteAccount } from '../../ui/delete-account';
 import { LangSetting } from '../../ui/lang-toggle';
 import { push } from '../../ui/nav';
@@ -68,6 +69,13 @@ export default function Settings() {
             : 'Testnet: solo jugadores y partidos reales. Verificación en Stellar (red de prueba, sin dinero real).'}
         </T>
       </View>
+
+      {app.mode === 'supabase' ? (
+        <View style={styles.section}>
+          <SectionHead title="Jugadores bloqueados" />
+          <BlockedList />
+        </View>
+      ) : null}
 
       <View style={styles.section}>
         <SectionHead title="Legal" />
