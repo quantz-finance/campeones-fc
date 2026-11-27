@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { testUserVisible } from '../content/features';
+import { cavosConfigured } from '../lib/cavos/config';
 import { useApp } from '../state/app-provider';
 import { Banner, Button } from './controls';
 import { colors, space } from './theme';
@@ -10,6 +12,7 @@ export function TestUserButton({ tone = 'ghost' }: { tone?: 'accent' | 'ghost' }
   const app = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  if (app.mode !== 'demo' && !testUserVisible({ platform: Platform.OS, dev: __DEV__, cavosReady: cavosConfigured() })) return null;
   return (
     <View style={styles.wrap} testID="test-user">
       <Button

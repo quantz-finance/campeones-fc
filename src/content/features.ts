@@ -6,4 +6,16 @@ export const features = {
    * ya existe, y el botón de foto ya estaba en las pantallas de grupo y torneo. Pon false para ocultarlo.
    */
   logoPhotoUpload: true,
+  /**
+   * «Entrar con usuario de prueba» en el iPhone (build de TestFlight / App Store). Apagado: en la App Store se entra
+   * con Apple, Google o correo. Sigue en la web y en el development build, y aparece solo si Cavos no está configurado
+   * (para no dejar la app sin entrada). Pon true para mostrarlo también en el iPhone.
+   */
+  testUserOnNative: false,
 } as const;
+
+/** ¿Se muestra «Entrar con usuario de prueba»? */
+export function testUserVisible(opts: { platform: string; dev: boolean; cavosReady: boolean; flag?: boolean }): boolean {
+  if (opts.platform === 'web' || opts.dev || !opts.cavosReady) return true;
+  return opts.flag ?? features.testUserOnNative;
+}

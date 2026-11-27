@@ -22,6 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { adSpace, type AdPiece, type AdSection } from '../content/ads';
+import { showSampleAds, visiblePieces } from '../content/ad-policy';
 import { useReducedMotion } from './motion';
 import { push } from './nav';
 import { SportPress } from './press';
@@ -31,9 +32,9 @@ export const AD_INTERVAL_MS = 5000;
 
 type Card = { type: 'ad' | 'cta'; piece: AdPiece };
 
-export function adCards(section: AdSection): Card[] {
+export function adCards(section: AdSection, samples = showSampleAds(Platform.OS)): Card[] {
   const art = adSpace(section);
-  return [...art.ads.map((piece) => ({ type: 'ad' as const, piece })), { type: 'cta' as const, piece: art.cta }];
+  return [...visiblePieces(art.ads, samples).map((piece) => ({ type: 'ad' as const, piece })), { type: 'cta' as const, piece: art.cta }];
 }
 
 /** Siguiente página del bucle. */
