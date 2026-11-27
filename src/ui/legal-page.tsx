@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { DRAFT_NOTICE, type LegalDoc } from '../content/legal';
+import { DRAFT_NOTICE, LEGAL_DRAFT, type LegalDoc } from '../content/legal';
 import { useLang } from '../i18n/lang';
 import { Banner } from './controls';
 import { Screen, Top } from './screen';
@@ -13,7 +13,7 @@ export function LegalPage({ doc: docs }: { doc: { es: LegalDoc; en: LegalDoc } }
   return (
     <Screen>
       <Top title={doc.title} kicker="Campeones FC" back />
-      <Banner tone="danger" title="Borrador" body={DRAFT_NOTICE[lang] ?? DRAFT_NOTICE.es} />
+      {LEGAL_DRAFT ? <Banner tone="danger" title="Borrador" body={DRAFT_NOTICE[lang] ?? DRAFT_NOTICE.es} /> : null}
       <T variant="tiny" color={colors.muted} style={styles.plain}>
         {(lang === 'en' ? 'Last updated: ' : 'Última actualización: ') + doc.updated}
       </T>
