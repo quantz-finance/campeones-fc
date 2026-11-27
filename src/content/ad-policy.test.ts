@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { isHousePiece, showSampleAds, visiblePieces } from './ad-policy';
+import { isHousePiece, samplePolicy, showSampleAds, visiblePieces } from './ad-policy';
 
 const generated = readFileSync(new URL('./ads.generated.ts', import.meta.url), 'utf8');
 const pieces = [...generated.matchAll(/\{ id: "([^"]+)", alt: "[^"]*", headline: "[^"]*", href: (null|"[^"]*")/g)].map((m) => ({
@@ -26,5 +26,10 @@ describe('anuncios en el iPhone: sin piezas de muestra', () => {
     expect(isHousePiece({ href: null })).toBe(false);
     expect(isHousePiece({ href: 'https://x.com' })).toBe(false);
     expect(isHousePiece({ href: '/jugar' })).toBe(true);
+  });
+  it('la variable de entorno solo acepta all / none', () => {
+    expect(samplePolicy(undefined)).toBe('web-only');
+    expect(samplePolicy('none')).toBe('none');
+    expect(samplePolicy('raro')).toBe('web-only');
   });
 });
